@@ -69,9 +69,9 @@ jobs:
     name: ${{ inputs.dry-run && 'Rehearse the publish' || 'Publish to npm' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # A publish runs in the `npm` environment, which admits main and tags v*
-    # and waits for a maintainer's approval; @deevy/cli's trusted publisher on
-    # npm names that environment, so a run outside it cannot publish. Without
+    # A publish runs in the `npm` environment, which admits main and tags v*;
+    # @deevy/cli's trusted publisher on npm names that environment, so a run
+    # outside it cannot publish. Without
     # it, any branch could dispatch an edited npm.yml with dry-run unticked and
     # publish, since npm trusts the workflow's file name, not its branch. A
     # rehearsal runs outside the environment, on any branch: it still packs and

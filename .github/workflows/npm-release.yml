@@ -35,8 +35,6 @@ jobs:
   npm:
     name: ${{ inputs.dry-run && 'Rehearse the npm handoff' || 'Publish to npm, and wait for it' }}
     runs-on: ubuntu-latest
-    # npm.yml's publish waits for a maintainer's approval in the `npm`
-    # environment: approve it within this job's twenty minutes, or re-run it.
     timeout-minutes: 20
     permissions:
       # To start npm.yml, and to read its run back.
