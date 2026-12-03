@@ -55,6 +55,10 @@ jobs:
     name: The hosted Worker, packaged, attested and attached
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # An attestation says "this came from deevy": signed only in the `release`
+    # environment, which admits main and tags v* and waits for a maintainer's
+    # approval, so a run dispatched on another branch cannot sign one.
+    environment: release
     steps:
       # The commit being released, as release.yml checks it out, and not
       # whatever main has moved on to.

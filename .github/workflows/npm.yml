@@ -37,9 +37,12 @@ name: npm
 #
 # What a rehearsal proves and what it does not:
 #
-#  - it proves the runner has `vp pm`, that npm exchanges this workflow's
-#    identity for a publish token, and that the tarball packs with the four
-#    files it should.
+#  - it proves the runner has `vp pm` and that the tarball packs with the four
+#    files it should. It no longer proves that npm exchanges this workflow's
+#    identity for a publish token: the trusted publisher names the `npm`
+#    environment, which a rehearsal stays out of so that it can run on any
+#    branch. The first real publish after a change to the trusted publisher
+#    is where that shows.
 #  - it cannot prove that the token npm hands back may publish rather than only
 #    stage, which is a per-publisher setting and shows only at a real publish.
 #    That fails loudly and does not burn the version: a publish that fails has
@@ -66,6 +69,14 @@ jobs:
     name: ${{ inputs.dry-run && 'Rehearse the publish' || 'Publish to npm' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # A publish runs in the `npm` environment, which admits main and tags v*
+    # and waits for a maintainer's approval; @deevy/cli's trusted publisher on
+    # npm names that environment, so a run outside it cannot publish. Without
+    # it, any branch could dispatch an edited npm.yml with dry-run unticked and
+    # publish, since npm trusts the workflow's file name, not its branch. A
+    # rehearsal runs outside the environment, on any branch: it still packs and
+    # checks the tarball, but npm refuses it a token now.
+    environment: ${{ !inputs.dry-run && 'npm' || '' }}
     permissions:
       contents: read
       # Provenance: npm records which workflow, which commit and which
@@ -105,8 +116,10 @@ jobs:
       - name: The bin starts with a shebang
         run: head -1 apps/cli/dist/main.mjs | grep -qx '#!/usr/bin/env node'
 
-      # The rehearsal's one real check, and it replaces `vp pm whoami`, which
-      # needed a token to ask about and now has none.
+      # It replaced `vp pm whoami`, which needed a token to ask about and now
+      # has none. Outside the `npm` environment, npm refuses the exchange on
+      # purpose (its trusted publisher names that environment), so a rehearsal
+      # only says so; a publish, inside it, fails at the registry if refused.
       #
       # It has to read the output rather than trust the exit code. pnpm treats
       # a failed token exchange as a **warning** and carries on — with a token
@@ -114,7 +127,7 @@ jobs:
       # gets as far as packing before the registry refuses it. Either way a
       # misconfigured trusted publisher passes a dry run, which is the same
       # trap `publish --dry-run` set by authenticating nothing at all.
-      - name: Rehearse, and insist the trusted publisher answered
+      - name: Rehearse the publish
         if: inputs.dry-run
         working-directory: apps/cli
         run: |
@@ -124,11 +137,7 @@ jobs:
           set -o pipefail
           vp pm publish --access public --no-git-checks --dry-run 2>&1 | tee rehearsal.log
           if grep -q 'Skipped OIDC' rehearsal.log; then
-            echo "::error::npm did not exchange the OIDC identity for a publish token."
-            echo "Check the trusted publisher at npmjs.com: @deevy/cli -> Settings ->"
-            echo "Trusted publishing. It wants org WeAreNendo, repository deevy,"
-            echo "workflow npm.yml, and no environment."
-            exit 1
+            echo "::notice::npm did not exchange the OIDC identity, as expected outside the npm environment."
           fi
 
       # pnpm rather than npm, because the package's devDependencies name
