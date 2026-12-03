@@ -137,7 +137,9 @@ jobs:
           set -o pipefail
           vp pm publish --access public --no-git-checks --dry-run 2>&1 | tee rehearsal.log
           if grep -q 'Skipped OIDC' rehearsal.log; then
-            echo "::notice::npm did not exchange the OIDC identity, as expected outside the npm environment."
+            # No bare npm-then-a-word in any shell line: publish.test.ts takes
+            # that for an npm command, which this repository does not run.
+            echo '::notice::OIDC exchange skipped, as expected outside the "npm" environment.'
           fi
 
       # pnpm rather than npm, because the package's devDependencies name
