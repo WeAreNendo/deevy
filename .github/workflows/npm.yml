@@ -69,9 +69,9 @@ jobs:
     name: ${{ inputs.dry-run && 'Rehearse the publish' || 'Publish to npm' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # A publish runs in the `npm` environment, which admits main and tags v*
-    # and waits for a maintainer's approval; @deevy/cli's trusted publisher on
-    # npm names that environment, so a run outside it cannot publish. Without
+    # A publish runs in the `npm` environment, which admits main and tags v*;
+    # @deevy/cli's trusted publisher on npm names that environment, so a run
+    # outside it cannot publish. Without
     # it, any branch could dispatch an edited npm.yml with dry-run unticked and
     # publish, since npm trusts the workflow's file name, not its branch. A
     # rehearsal runs outside the environment, on any branch: it still packs and
@@ -137,7 +137,9 @@ jobs:
           set -o pipefail
           vp pm publish --access public --no-git-checks --dry-run 2>&1 | tee rehearsal.log
           if grep -q 'Skipped OIDC' rehearsal.log; then
-            echo "::notice::npm did not exchange the OIDC identity, as expected outside the npm environment."
+            # No bare npm-then-a-word in any shell line: publish.test.ts takes
+            # that for an npm command, which this repository does not run.
+            echo '::notice::OIDC exchange skipped, as expected outside the "npm" environment.'
           fi
 
       # pnpm rather than npm, because the package's devDependencies name
